@@ -9,10 +9,11 @@ description = "Multi-camera sports video analytics: detection, tracking, lane fi
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.22", "scipy>=1.8", "pandas>=1.4"]
+dependencies = ["numpy>=1.22", "scipy>=1.8", "pandas>=1.4", "pillow>=9"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+rfdetr = ["rfdetr>=1.2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
