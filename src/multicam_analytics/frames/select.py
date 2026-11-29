@@ -22,8 +22,9 @@ def share_frames(total: int, durations: Sequence[float], gap: float) -> List[int
         if not free:
             break
         tot = sum(durations[i] for i in free)
+        want = {i: max(1, int(round(left * durations[i] / tot))) for i in free}   # from the same `left` for all
         for i in free:
-            k = min(max(1, int(round(left * durations[i] / tot))), cap[i] - n[i], left)
+            k = min(want[i], cap[i] - n[i], left)
             n[i] += k
             left -= k
             if left == 0:
