@@ -12,8 +12,9 @@ from multicam_analytics.video import read_every, read_frames, scaled_size, video
 
 def test_share_frames_proportional_and_capped():
     assert share_frames(30, [100, 200], gap=1) == [10, 20]
-    n = share_frames(100, [10, 1000], gap=3)
-    assert n[0] == 3 and sum(n) == 100     # the short video can give only 3 frames 3 s apart
+    assert share_frames(100, [10, 1000], gap=3) == [1, 99]
+    # asking for more than the videos hold: each video gives at most (length - 1) // gap frames
+    assert share_frames(400, [10, 1000], gap=3) == [3, 333]
 
 
 def test_pick_spread_bins_and_quiet():
