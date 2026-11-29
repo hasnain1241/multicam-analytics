@@ -26,7 +26,8 @@ def test_surface_point_obeys_snell():
     sin_air = r_air / np.hypot(r_air, C[2])
     sin_wat = r_wat / np.hypot(r_wat, 2.0)
     assert sin_air == pytest.approx(1.333 * sin_wat, rel=1e-6)
-    assert np.cross(S[:2] - C[:2], P[0, :2] - C[:2]) == pytest.approx(0, abs=1e-9)   # in the same vertical plane
+    a, b = S[:2] - C[:2], P[0, :2] - C[:2]
+    assert a[0] * b[1] - a[1] * b[0] == pytest.approx(0, abs=1e-9)          # in the same vertical plane
 
 
 def test_plane_round_trip_with_distortion():
@@ -68,12 +69,13 @@ def test_calibrate_recovers_camera_and_depth():
         P = world_line(y, 2, 48, n=2500, z=-pool.depth)
         lines.append(Line(P, observed(cam, P, rng), weight=0.7, floor=True, name=f"floor y={y}", y=y))
     points = []
-    for x in (19.0, 31.0):                      # two marks along the pool fix the camera's X
-        P = np.array([x, 2.5, 0.0])
-        points.append(Point(P, cam.project(P[None])[0][0] + rng.normal(0, 0.5, 2), weight=1.5, name=f"mark {x}"))
+    # marks along and across the pool (in a real pool: rope ends at the walls, T-bars, rope colour changes)
+    for x, y in ((19.0, 2.5), (31.0, 2.5), (25.0, 0.0), (25.0, 7.5)):
+        P = np.array([x, y, 0.0])
+        points.append(Point(P, cam.project(P[None])[0][0] + rng.normal(0, 0.5, 2), weight=1.5, name=f"mark {x},{y}"))
     s = Setup(W, H, C0=np.array([25.6, -4.5, 6.4]), target=np.array([25.0, 5.0, 0.0]), depth=1.8, depth_sigma=0.5,
               lines=lines, points=points)
-    res = calibrate(s, starts(s, focal_factors=(0.47, 0.7), k1s=(0.0,), yaws=(0,)))
+    res = calibrate(s, starts(s, focal_factors=(0.47, 0.7), k1s=(0.0,), yaws=(0,)), max_nfev=400)
     assert res is not None
     assert res.camera.f == pytest.approx(800, rel=0.03)
     assert res.depth == pytest.approx(2.0, abs=0.1)
