@@ -1,0 +1,37 @@
+# no media or data in this repo
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.webp
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pdf
+*.pptx
+*.docx
+*.zip
+*.pt
+*.pth
+*.onnx
+data/
+outputs/
+runs/
+
+# secrets
+.env
+*.token
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+.ipynb_checkpoints/
