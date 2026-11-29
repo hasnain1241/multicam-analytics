@@ -12,7 +12,7 @@ The goal is one position per athlete over time (lane and distance along the pool
 | `metrics` | Multi-object tracking metrics: HOTA (DetA, AssA, LocA), CLEAR MOT (MOTA, MOTP, ID switches, MT/PT/ML), identity (IDF1, IDP, IDR). Numpy + SciPy only. | done |
 | `frames` | Sample frames from long videos for labelling: keep frames with people, spread over time, time-block train/val/test split, COCO export for CVAT. | done |
 | `detection` | Fine-tuning an RF-DETR detector on a custom single-class dataset (COCO format), dataset building from your own + outside (YOLO / COCO) data, precision / recall / F1 per camera, mAP. | done |
-| `tracking` | ByteTrack / BoT-SORT with appearance Re-ID, plus clean-up rules (short tracks, people outside the field of play, double boxes). | planned |
+| `tracking` | ByteTrack / BoT-SORT with appearance Re-ID, plus clean-up rules (people outside the field of play, mirror images, double boxes, weak / short ids), joining of broken tracks, drawing. | done |
 | `lanes` | Classic computer vision lane finding: lane ropes above water, floor lines below water, camera re-identification by view. | planned |
 | `sync` | Time alignment of unsynchronised cameras from shared events in the video. | planned |
 | `calibration` | Camera calibration from known pool geometry (ropes, walls, floor markings), with lens distortion and **refraction at the water surface** for points on the pool floor. | planned |
@@ -64,6 +64,20 @@ best = train_rfdetr("dataset", "runs/rfdetr", size="large", epochs=80)
 
 ```bash
 python -m multicam_analytics.detection eval dataset/test runs/rfdetr/checkpoint_best_total.pth --group camera
+```
+
+## Example: tracking
+
+```bash
+pip install -e ".[tracking]"
+python -m multicam_analytics.tracking cam1.mp4 out/ --weights best.pth --tracker botsort --fps 10
+```
+
+The clean-up and joining also work on any tracker's output:
+
+```python
+from multicam_analytics.tracking import finalize, track_table
+final = finalize(raw_rows, fps=10, field=water_mask)   # adds track_id (-1 = removed) and removed (reason)
 ```
 
 ## Tests
