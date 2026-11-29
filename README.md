@@ -15,7 +15,7 @@ The goal is one position per athlete over time (lane and distance along the pool
 | `tracking` | ByteTrack / BoT-SORT with appearance Re-ID, plus clean-up rules (people outside the field of play, mirror images, double boxes, weak / short ids), joining of broken tracks, drawing. | done |
 | `lanes` | Classic computer vision lane finding from lane ropes (water by colour, rope colour + float pattern, curve fitting, ordering from the camera side), camera recognition by view (ORB + RANSAC homography) and carrying lanes over to new recordings. | done |
 | `sync` | Time alignment of unsynchronised cameras: sub-frame timing from the burnt-in clock (seconds-digit ticks), movement in a grid of cells and sound onsets, pairwise lags checked in both halves, robust joint solve. | done |
-| `calibration` | Camera calibration from known pool geometry (ropes, walls, floor markings), with lens distortion and **refraction at the water surface** for points on the pool floor. | planned |
+| `calibration` | Camera calibration from known pool geometry (ropes, walls, floor markings), with lens distortion and **refraction at the water surface** for points on the pool floor; pool depth fitted; leave-one-out accuracy check in metres. | done |
 
 ## Install
 
@@ -102,6 +102,24 @@ sig = {cam: grid_motion(small_grey_frames[cam], frame_times[cam]) for cam in cam
 rows = [dict(a=a, b=b, **measure_pair(sig[a][0], feature(sig[a][1]), sig[b][0], feature(sig[b][1])))
         for i, a in enumerate(cams) for b in cams[i + 1:]]
 errors, pairs = solve(pd.DataFrame(rows), ref=cams[0])   # clock error per camera, seconds
+```
+
+## Example: calibration
+
+```python
+import numpy as np
+from multicam_analytics.calibration import Line, Point, Pool, Setup, calibrate, leave_one_out, world_line
+
+pool = Pool(length=50, lane_widths=[2.5] * 8, depth=2.0)
+lines = [Line(world_line(y, 0, 50, n=2500), rope_pixels[y], y=y) for y in pool.rope_y()]     # ropes, Z = 0
+lines += [Line(world_line(y, 2, 48, n=2500), floor_pixels[y], floor=True, y=y)               # floor lines
+          for y in pool.lane_centre_y()]
+s = Setup(1280, 720, C0=np.array([25, -4, 6]), target=np.array([25, 5, 0]), lines=lines,
+          points=[Point(np.array([15.0, 2.5, 0.0]), np.array([412.0, 388.0]))])
+res = calibrate(s)
+print(res.camera.f, res.camera.C, res.depth)
+print(leave_one_out(s, res))          # error in metres of every item when it is left out of the fit
+xy, ok = res.camera.pixel_to_plane([[640, 400]])   # picture -> pool position (m)
 ```
 
 ## Tests
