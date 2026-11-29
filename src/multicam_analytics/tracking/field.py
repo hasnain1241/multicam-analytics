@@ -22,7 +22,7 @@ def fill_holes(mask: np.ndarray) -> np.ndarray:
     """Fill the parts of the background that cannot be reached from the picture edge."""
     m = (mask > 0).astype(np.uint8)
     h, w = m.shape
-    pad = np.zeros((h + 2, w + 2), np.uint8)
+    pad = np.ones((h + 2, w + 2), np.uint8)       # a ring of background around the picture
     pad[1:-1, 1:-1] = 1 - m
     ff = np.zeros((h + 4, w + 4), np.uint8)
     cv2.floodFill(pad, ff, (0, 0), 2)
