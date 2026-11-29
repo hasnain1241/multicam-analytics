@@ -76,7 +76,7 @@ def test_field_mask():
     img[:] = (200, 180, 150)                               # deck
     img[40:160, 20:280] = (30, 120, 200)                   # blue water
     img[95:100, 20:280] = (230, 60, 40)                    # a red rope across it
-    m = field_mask(img, close_px=5, open_px=3)
+    m = field_mask(img)            # default closing (25 px) bridges the rope
     assert m is not None and m[97, 150] == 1 and m[10, 10] == 0
     assert abs(m.mean() - (120 * 260) / (200 * 300)) < 0.02
 
