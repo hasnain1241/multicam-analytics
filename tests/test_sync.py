@@ -15,8 +15,9 @@ def test_fit_ticks_with_outlier_and_drift():
     assert inl.sum() == 60
 
 
-def test_fit_ticks_rejects_non_second_signal():
-    assert fit_ticks(np.arange(0, 30, 0.5)) is None
+def test_fit_ticks_keeps_one_tick_per_second():
+    c, s, k, res, inl = fit_ticks(np.arange(0, 30, 0.5))   # extra picks half-way between seconds
+    assert s == pytest.approx(1.0) and inl.sum() == 30 and np.all(np.abs(res[inl]) < 1e-9)
 
 
 def test_find_ticks_on_synthetic_clock():
