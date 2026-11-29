@@ -11,7 +11,7 @@ The goal is one position per athlete over time (lane and distance along the pool
 |---|---|---|
 | `metrics` | Multi-object tracking metrics: HOTA (DetA, AssA, LocA), CLEAR MOT (MOTA, MOTP, ID switches, MT/PT/ML), identity (IDF1, IDP, IDR). Numpy + SciPy only. | done |
 | `frames` | Sample frames from long videos for labelling: keep frames with people, spread over time, time-block train/val/test split, COCO export for CVAT. | done |
-| `detection` | Fine-tuning an RF-DETR detector on a custom single-class dataset (COCO format), tiled inference for small far-away objects. | planned |
+| `detection` | Fine-tuning an RF-DETR detector on a custom single-class dataset (COCO format), dataset building from your own + outside (YOLO / COCO) data, precision / recall / F1 per camera, mAP. | done |
 | `tracking` | ByteTrack / BoT-SORT with appearance Re-ID, plus clean-up rules (short tracks, people outside the field of play, double boxes). | planned |
 | `lanes` | Classic computer vision lane finding: lane ropes above water, floor lines below water, camera re-identification by view. | planned |
 | `sync` | Time alignment of unsynchronised cameras from shared events in the video. | planned |
@@ -47,6 +47,23 @@ pip install -e ".[rfdetr]"
 python -m multicam_analytics.frames people cam1.mp4 out/people --every 1
 # 50 frames spread over the video (busy + some quiet ones), train/val/test by time block
 python -m multicam_analytics.frames label cam1.mp4 out/label --n 50 --gap 3
+```
+
+## Example: fine-tuning a detector
+
+```python
+from multicam_analytics.detection import add_items, read_yolo, repeat_split, split_stats, train_rfdetr
+
+# own frames are already in dataset/{train,valid,test} (split by time); outside data goes to train only
+items, stats = read_yolo("outside_dataset", prefix="ext", keep_class_ids=[0], max_images=2000)
+add_items("dataset", "train", items, name="swimmer")
+repeat_split("dataset", "train", 2, name="swimmer")      # more weight for your own frames
+print(split_stats("dataset"))
+best = train_rfdetr("dataset", "runs/rfdetr", size="large", epochs=80)
+```
+
+```bash
+python -m multicam_analytics.detection eval dataset/test runs/rfdetr/checkpoint_best_total.pth --group camera
 ```
 
 ## Tests
