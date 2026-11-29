@@ -14,7 +14,7 @@ The goal is one position per athlete over time (lane and distance along the pool
 | `detection` | Fine-tuning an RF-DETR detector on a custom single-class dataset (COCO format), dataset building from your own + outside (YOLO / COCO) data, precision / recall / F1 per camera, mAP. | done |
 | `tracking` | ByteTrack / BoT-SORT with appearance Re-ID, plus clean-up rules (people outside the field of play, mirror images, double boxes, weak / short ids), joining of broken tracks, drawing. | done |
 | `lanes` | Classic computer vision lane finding from lane ropes (water by colour, rope colour + float pattern, curve fitting, ordering from the camera side), camera recognition by view (ORB + RANSAC homography) and carrying lanes over to new recordings. | done |
-| `sync` | Time alignment of unsynchronised cameras from shared events in the video. | planned |
+| `sync` | Time alignment of unsynchronised cameras: sub-frame timing from the burnt-in clock (seconds-digit ticks), movement in a grid of cells and sound onsets, pairwise lags checked in both halves, robust joint solve. | done |
 | `calibration` | Camera calibration from known pool geometry (ropes, walls, floor markings), with lens distortion and **refraction at the water surface** for points on the pool floor. | planned |
 
 ## Install
@@ -90,6 +90,18 @@ python -m multicam_analytics.lanes cam1.mp4 out/ --lanes 3
 from multicam_analytics.lanes import detect_lanes, lane_of_point
 res = detect_lanes(background_rgb, n=3)
 lane = lane_of_point(foot_x, foot_y, res["boundaries"], res["vertical"], res["edge"])
+```
+
+## Example: syncing cameras
+
+```python
+from multicam_analytics.sync import feature, grid_motion, measure_pair, solve
+import pandas as pd
+
+sig = {cam: grid_motion(small_grey_frames[cam], frame_times[cam]) for cam in cams}       # (t, movement)
+rows = [dict(a=a, b=b, **measure_pair(sig[a][0], feature(sig[a][1]), sig[b][0], feature(sig[b][1])))
+        for i, a in enumerate(cams) for b in cams[i + 1:]]
+errors, pairs = solve(pd.DataFrame(rows), ref=cams[0])   # clock error per camera, seconds
 ```
 
 ## Tests
